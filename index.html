@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123458">
+  <meta name="author" content="Bishal Roka">
+  <meta name="description" content="Pokhara University student GPA and CGPA calculator. Convert CGPA to percentage using the university's published table.">
+  <title>PU Grade Calculator | GPA, CGPA & Percentage</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <script src="calculator.js" defer></script>
+  <script src="conversion.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Calculator navigation">
+    <a href="#gpa" class="brand" aria-label="PU Grade Calculator home">
+      <img src="icon-192.png" class="brand-logo" alt="PU Grade Calculator">
+      <span class="brand-copy"><strong>PU Grade Calculator</strong><small>पोखरा विश्वविद्यालय</small></span>
+    </a>
+    <nav aria-label="Calculators" class="navigation">
+      <a href="#gpa" data-page="gpa" aria-current="page" title="GPA Calculator"><span class="nav-icon" aria-hidden="true">∑</span><span class="nav-label">GPA Calculator</span></a>
+      <a href="#cgpa" data-page="cgpa" title="CGPA Calculator"><span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">CGPA Calculator</span></a>
+      <a href="#percentage" data-page="percentage" title="CGPA to Percentage"><span class="nav-icon" aria-hidden="true">%</span><span class="nav-label">CGPA to Percentage</span></a>
+    </nav>
+    
+  </aside>
+  <button type="button" class="menu-overlay" data-action="close-menu" aria-label="Close navigation"></button>
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="top-left"><button type="button" class="icon-button" data-action="menu" aria-label="Toggle navigation" title="Toggle navigation">☰</button><span class="top-title">Pokhara University</span></div>
+      <button type="button" class="icon-button" id="theme-button" data-action="theme" aria-label="Switch to dark mode" title="Switch theme">☾</button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-credit">
+          <p class="copyright">© 2026 Bishal Roka. All rights reserved.</p>
+          <p>Developed by <strong>Bishal Roka</strong></p>
+          <p class="footer-disclaimer">For academic reference only.</p>
+        </div>
+        <div class="footer-links">
+          <a href="https://pu.edu.np/examination/academic-system/" target="_blank" rel="noopener noreferrer">Academic system</a>
+          <a href="https://sob.pu.edu.np/images/publication/publication1596020277.pdf" target="_blank" rel="noopener noreferrer">Conversion table</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+<noscript><p class="noscript">Enable JavaScript to use the calculators.</p></noscript>
+</body>
+</html>

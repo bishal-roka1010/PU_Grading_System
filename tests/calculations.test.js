@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),C=require('../calculator.js');
+const table=vm.runInNewContext(fs.readFileSync(require.resolve('../conversion.js'),'utf8')+';conversion');
+const near=(a,b)=>assert(Math.abs(a-b)<1e-9,a+' ≠ '+b);
+assert.equal(C.allowed('ug').length,11);assert.equal(C.allowed('grad').length,8);
+near(C.weighted([{credits:'3',grade:'A'},{credits:'4',grade:'A-'},{credits:'2',grade:'B+'}]).value,33.4/9);
+near(C.weighted([{credits:'3',grade:'F'},{credits:'3',grade:'A'}]).value,2);
+assert.equal(C.weighted([{credits:'3',grade:'F'}]).value,0);
+assert.equal(C.weighted([{credits:'3',grade:'D'}],'course','grad').invalid,1);
+assert.equal(C.weighted([{credits:'-2',grade:'A'}]).invalid,1);
+assert.equal(C.weighted([{name:'Math',credits:'3',grade:''}]).incomplete,1);
+assert.equal(C.weighted([{credits:'3',grade:''}]).value,null);
+near(C.weighted([{credits:'15',grade:'3.40'},{credits:'18',grade:'3.70'}],'semester').value,117.6/33);
+assert.equal(C.weighted([{credits:'15',grade:'4.1'}],'semester').invalid,1);
+assert.equal(Object.keys(table).length,201);
+assert.equal(C.pct(2.00,table),60);assert.equal(C.pct(2.86,table),72.68);assert.equal(C.pct(3.50,table),82.48);assert.equal(C.pct(4,table),90);
+assert.equal(C.pct('3.505',table),null);assert.equal(C.pct(1.99,table),null);assert.equal(C.pct(4.01,table),null);
+for(let i=200;i<=400;i++)assert(Number.isFinite(C.pct(i/100,table)));
+console.log('Passed grading-scale, weighted GPA/CGPA, boundary and 201 conversion lookup tests.');
