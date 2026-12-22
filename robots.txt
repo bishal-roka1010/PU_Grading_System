@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://pu-grading-system.netlify.app/sitemap.xml

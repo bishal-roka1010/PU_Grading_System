@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-page="cgpa">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123458">
+  <meta name="author" content="Bishal Roka">
+  <meta name="description" content="Calculate your Pokhara University cumulative GPA (CGPA) from semester SGPAs and credits, and estimate the next-semester SGPA needed to reach your target CGPA.">
+  <title>Pokhara University CGPA Calculator | PU Grading System</title>
+  <link rel="canonical" href="https://pu-grading-system.netlify.app/cgpa/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PU Grading System">
+  <meta property="og:title" content="Pokhara University CGPA Calculator | PU Grading System">
+  <meta property="og:description" content="Calculate your Pokhara University cumulative GPA (CGPA) from semester SGPAs and credits, and estimate the next-semester SGPA needed to reach your target CGPA.">
+  <meta property="og:url" content="https://pu-grading-system.netlify.app/cgpa/">
+  <meta property="og:image" content="https://pu-grading-system.netlify.app/icon-192.png">
+  <meta property="og:image:width" content="1024">
+  <meta property="og:image:height" content="1024">
+  <meta property="og:image:alt" content="PU Grading System logo">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Pokhara University CGPA Calculator | PU Grading System">
+  <meta name="twitter:description" content="Calculate your Pokhara University cumulative GPA (CGPA) from semester SGPAs and credits, and estimate the next-semester SGPA needed to reach your target CGPA.">
+  <meta name="twitter:image" content="https://pu-grading-system.netlify.app/icon-192.png">
+  <meta name="twitter:image:alt" content="PU Grading System logo">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="icon" type="image/png" href="../icon-192.png">
+  <script src="../calculator.js" defer></script>
+  <script src="../conversion.js" defer></script>
+  <script src="../presets.js" defer></script>
+  <script src="../app.js" defer></script>
+</head>
+<body>
+<div class="app-shell" id="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Calculator navigation">
+    <a href="../" class="brand" aria-label="PU Grade Calculator home">
+      <img src="../icon-192.png" class="brand-logo" alt="PU Grade Calculator">
+      <span class="brand-copy"><strong>PU Grade Calculator</strong><small>पोखरा विश्वविद्यालय</small></span>
+    </a>
+    <nav aria-label="Calculators" class="navigation">
+      <a href="../" data-page="gpa" title="GPA Calculator" aria-label="GPA Calculator"><span class="nav-icon" aria-hidden="true">∑</span><span class="nav-label">GPA Calculator</span></a>
+      <a href="../cgpa/" data-page="cgpa" aria-current="page" title="CGPA Calculator" aria-label="CGPA Calculator"><span class="nav-icon" aria-hidden="true">≋</span><span class="nav-label">CGPA Calculator</span></a>
+      <a href="../cgpa-to-percentage/" data-page="percentage" title="CGPA to Percentage" aria-label="CGPA to Percentage"><span class="nav-icon" aria-hidden="true">%</span><span class="nav-label">CGPA to Percentage</span></a>
+    </nav>
+    
+  </aside>
+  <button type="button" class="menu-overlay" data-action="close-menu" aria-label="Close navigation"></button>
+  <div class="main-shell">
+    <header class="topbar">
+      <div class="top-left"><button type="button" class="icon-button" data-action="menu" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false" title="Toggle navigation">☰</button><span class="top-title">Pokhara University</span></div>
+      <button type="button" class="icon-button" id="theme-button" data-action="theme" aria-label="Switch to dark mode" title="Switch theme">☾</button>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="page-head">
+        <div><h1>CGPA Calculator</h1><p>Calculate your cumulative grade point average using semester GPAs and credit hours.</p></div>
+      </div>
+      <section class="card form-card">
+        <h2>Calculation method</h2>
+        <p>Multiply each semester SGPA by the counted credit hours, add the honor points and divide by the total counted credits. Estimate the SGPA needed next semester to achieve a target CGPA.</p>
+        <noscript><p>Enable JavaScript to use the interactive calculator.</p></noscript>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="footer-inner">
+        <div class="footer-credit">
+          <p>Developed by <strong>Bishal Roka</strong> · © 2026. All rights reserved.</p>
+          <p>Independent student tool. For academic reference only.</p>
+        </div>
+        <div class="footer-links">
+          <a href="https://pu.edu.np/examination/academic-system/" target="_blank" rel="noopener noreferrer">Academic system</a>
+          <a href="https://sob.pu.edu.np/images/publication/publication1596020277.pdf" target="_blank" rel="noopener noreferrer">Conversion table</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+
+</body>
+</html>
