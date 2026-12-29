@@ -4,13 +4,14 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const source=['calculator.js','conversion.js','presets.js','app.js'].map(f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8')).join('\n;\n');
 const KEY='pu-grade-calculator-simple-v1';
 function start(page,storage=new Map()) {
- const nodes=new Map(),listeners={};
+ const nodes=new Map(),listeners={},windowListeners={};
  const make=()=>({innerHTML:'',textContent:'',value:'',disabled:false,dataset:{},style:{},attrs:{},classList:{toggle(){},remove(){},contains(){return false}},setAttribute(k,v){this.attrs[k]=v},removeAttribute(){},focus(){}});
  const doc={documentElement:{...make(),dataset:{page}},querySelector(s){if(!nodes.has(s))nodes.set(s,make());return nodes.get(s)},querySelectorAll(){return []},addEventListener(k,cb){listeners[k]=cb}};
  let approve=true,confirmations=0;
- const ctx={document:doc,localStorage:{getItem:k=>storage.get(k)||null,setItem(k,v){storage.set(k,v)}},location:{hash:'',protocol:'https:'},window:{innerWidth:1366,addEventListener(){},scrollTo(){},isSecureContext:false},console,setTimeout(){},confirm(){confirmations++;return approve}};
+ const ctx={document:doc,localStorage:{getItem:k=>storage.get(k)||null,setItem(k,v){storage.set(k,v)}},location:{hash:'',protocol:'https:'},window:{innerWidth:1366,addEventListener(k,cb){windowListeners[k]=cb},scrollTo(){},isSecureContext:false},console,setTimeout(){},confirm(){confirmations++;return approve}};
  vm.createContext(ctx);vm.runInContext(source,ctx,{filename:'browser-scripts.js'});
  return {storage,get state(){return JSON.parse(storage.get(KEY))},get confirmations(){return confirmations},approve:v=>approve=v,
+  window:(type,event={})=>windowListeners[type](event),
   node:s=>doc.querySelector(s),
   click(action,value,index){listeners.click({target:{closest(s){return s==='button[data-action]'?{dataset:{action,value,index},disabled:false}:null}}})},
   change(id,value){listeners.change({target:{id,value,closest:()=>null}})},
@@ -145,4 +146,28 @@ assert.equal(old.state.cgpa[0].semester,1);
 assert.equal(old.state.theme,'dark');
 assert.equal(old.state.cgpaTab,'target');
 assert.match(old.node('#target-result').innerHTML,/<strong>3\.67<\/strong>/);
+// Pages open together share one storage entry without erasing each other's work.
+{
+ const shared=new Map(), a=start('gpa',shared), b=start('cgpa',shared);
+ b.row(0,'credits','16');b.row(0,'grade','3.5');
+ // No storage event has reached page A, as when it is held in back/forward memory.
+ a.rowChange(0,'grade','A');
+ assert.equal(a.state.cgpa[0].grade,'3.5');
+ assert.equal(a.state.cgpa[0].credits,'16');
+ assert.equal(a.state.gpa[0].grade,'A');
+ // The same calculator in another tab adopts the edit before adding its own.
+ const c=start('gpa',shared);
+ a.rowChange(0,'grade','B');
+ c.window('storage',{key:KEY});
+ assert.match(c.node('#result').innerHTML,/<strong>3\.00<\/strong>/);
+ c.rowChange(1,'grade','A');
+ a.window('pageshow',{persisted:true});
+ a.rowChange(2,'grade','A');
+ assert.deepEqual(a.state.gpa.slice(0,3).map(r=>r.grade),['B','A','A']);
+ assert.equal(a.state.cgpa[0].grade,'3.5');
+ // Clearing storage while a page is open keeps that page's work.
+ a.window('pageshow',{persisted:true});shared.clear();a.rowChange(3,'grade','C');
+ assert.deepEqual(a.state.gpa.slice(0,4).map(r=>r.grade),['B','A','A','C']);
+ assert.equal(a.state.cgpa[0].grade,'3.5');
+}
 console.log('Preset groups, partial/complete grades, confirmation, shared preference, exact CGPA linking, next-credit suggestion, stable semesters and v1.2 migration passed.');

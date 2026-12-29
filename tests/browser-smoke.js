@@ -68,6 +68,28 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.locator('[data-action="menu"]').getAttribute('aria-expanded'),'true');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('[data-action="menu"]').getAttribute('aria-expanded'),'false');
+    // Two calculators open at once must keep each other's saved work.
+    const tabs=await browser.newContext();tabs.setDefaultTimeout(5000);
+    const gpaTab=await tabs.newPage(), cgpaTab=await tabs.newPage(), calcTab=await tabs.newPage();
+    for(const tab of [gpaTab,cgpaTab,calcTab])tab.on('pageerror',e=>errors.push(e.message));
+    await gpaTab.goto(origin);await cgpaTab.goto(origin+'/cgpa/');await calcTab.goto(origin+'/cgpa/');
+    await cgpaTab.locator('[data-field="credits"]').first().fill('16');
+    await cgpaTab.locator('[data-field="grade"]').first().fill('3.5');
+    await gpaTab.locator('[data-field="grade"]').first().selectOption('A');
+    // A second CGPA tab updates live but keeps its own selected view.
+    await calcTab.waitForFunction(()=>document.querySelector('[data-field="grade"]').value==='3.5');
+    await calcTab.getByRole('button',{name:'Target CGPA',exact:true}).click();
+    // Typing is not interrupted by the other tab reacting to it.
+    const second=cgpaTab.locator('[data-row="1"] [data-field="credits"]');
+    await second.click();await cgpaTab.keyboard.type('17.5',{delay:60});
+    assert.equal(await second.inputValue(),'17.5');
+    await cgpaTab.reload();
+    // The last selected CGPA view is remembered, so return to the calculation.
+    await cgpaTab.getByRole('button',{name:'Calculate CGPA',exact:true}).click();
+    assert.equal(await cgpaTab.locator('[data-field="grade"]').first().inputValue(),'3.5');
+    await gpaTab.reload();
+    assert.equal(await gpaTab.locator('[data-field="grade"]').first().inputValue(),'A');
+    await tabs.close();
     assert.deepEqual(errors,[]);
     console.log('Chromium desktop/mobile, theme, navigation, presets, precision and conversion checks passed.');
   }finally{if(browser)await browser.close();server.close()}
