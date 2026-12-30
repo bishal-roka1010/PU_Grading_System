@@ -90,6 +90,22 @@ const server=http.createServer((req,res)=>{
     await gpaTab.reload();
     assert.equal(await gpaTab.locator('[data-field="grade"]').first().inputValue(),'A');
     await tabs.close();
+    // Send a completed semester from the GPA page to the CGPA page.
+    const fresh=await browser.newContext({viewport:{width:320,height:800}});fresh.setDefaultTimeout(5000);
+    const send=await fresh.newPage();send.on('pageerror',e=>errors.push(e.message));
+    await send.goto(origin);
+    await send.getByRole('button',{name:'By programme',exact:true}).click();
+    await send.locator('#preset-program').selectOption('BE Computer Engineering');
+    await send.getByRole('button',{name:'Load subjects',exact:true}).click();
+    for(const [i,v] of ['B-','C+','C','C+','C+','A'].entries())await send.locator('[data-field="grade"]').nth(i).selectOption(v);
+    assert.equal(await send.locator('#add-semester').inputValue(),'1');
+    await send.getByRole('button',{name:'Add to CGPA',exact:true}).click();
+    assert(await send.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'Add to CGPA overflows');
+    await send.getByRole('link',{name:'Open CGPA',exact:true}).click();
+    await send.waitForURL('**/cgpa/');
+    assert.equal(await send.locator('.result-number strong').innerText(),'2.44');
+    assert.equal(await send.getByRole('button',{name:'Copy result'}).isEnabled(),true);
+    await fresh.close();
     assert.deepEqual(errors,[]);
     console.log('Chromium desktop/mobile, theme, navigation, presets, precision and conversion checks passed.');
   }finally{if(browser)await browser.close();server.close()}

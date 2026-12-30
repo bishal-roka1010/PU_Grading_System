@@ -18,7 +18,7 @@ A free, independent GPA (SGPA), CGPA, target CGPA and CGPA-to-percentage calcula
 
 ## Calculators
 
-- [GPA Calculator](https://pu-grading-system.netlify.app/): credit-weighted semester GPA.
+- [GPA Calculator](https://pu-grading-system.netlify.app/): credit-weighted semester GPA. **Add to CGPA** sends a completed SGPA and its credits to the CGPA page.
 - [CGPA Calculator](https://pu-grading-system.netlify.app/cgpa/): cumulative, credit-weighted GPA and target SGPA calculator.
 - [CGPA to Percentage Converter](https://pu-grading-system.netlify.app/cgpa-to-percentage/): published equivalence table, 2.00–4.00.
 

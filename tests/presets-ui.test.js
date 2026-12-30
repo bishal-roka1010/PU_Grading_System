@@ -170,4 +170,31 @@ assert.match(old.node('#target-result').innerHTML,/<strong>3\.67<\/strong>/);
  assert.deepEqual(a.state.gpa.slice(0,4).map(r=>r.grade),['B','A','A','C']);
  assert.equal(a.state.cgpa[0].grade,'3.5');
 }
+// A completed SGPA can be sent to a semester on the CGPA page.
+{
+ const t=start('gpa');
+ const grade=v=>t.state.gpa.forEach((_,i)=>t.rowChange(i,'grade',v));
+ const semesters=()=>t.state.cgpa.map(r=>[r.semester,r.credits,r.grade]);
+ t.rowChange(0,'grade','A');
+ assert.match(t.node('#result').innerHTML,/data-action="add-to-cgpa" disabled/);
+ t.click('add-to-cgpa');assert.deepEqual(semesters()[0],[1,'','']);
+ grade('B');
+ t.click('add-to-cgpa');
+ assert.match(t.node('#add-cgpa-status').textContent,/Select which semester/);
+ // Unused later rows go; skipped semesters stay so the CGPA is partial.
+ t.change('add-semester','2');t.click('add-to-cgpa');
+ assert.deepEqual(semesters(),[[1,'',''],[2,'15','3.00']]);
+ t.change('add-semester','4');t.click('add-to-cgpa');
+ assert.deepEqual(semesters(),[[1,'',''],[2,'15','3.00'],[3,'',''],[4,'15','3.00']]);
+ // Identical results need no confirmation; different ones do.
+ t.click('add-to-cgpa');assert.equal(t.confirmations,0);
+ grade('A');t.approve(false);t.click('add-to-cgpa');
+ assert.equal(t.confirmations,1);assert.equal(semesters()[3][2],'3.00');
+ t.approve(true);t.click('add-to-cgpa');assert.equal(semesters()[3][2],'4.00');
+ // A loaded curriculum supplies the semester, replacing an earlier choice.
+ t.click('entry-mode','preset');t.change('preset-program','BE Computer Engineering');t.click('load-preset');
+ ['B-','C+','C','C+','C+','A'].forEach((v,i)=>t.rowChange(i,'grade',v));
+ t.click('add-to-cgpa');
+ assert.deepEqual(semesters()[0],[1,'16','2.44']);
+}
 console.log('Preset groups, partial/complete grades, confirmation, shared preference, exact CGPA linking, next-credit suggestion, stable semesters and v1.2 migration passed.');
