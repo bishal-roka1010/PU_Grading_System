@@ -19,7 +19,7 @@ const defaults = () => ({
   preset:{gpa:defaultPreset(), cgpa:defaultPreset()}, preferred:{programme:'',id:''},
   target:defaultTarget(), cgpaTab:'calculate'
 });
-let state = defaults(), page = hashPage() || documentPage, copyText = '';
+let state = defaults(), page = hashPage() || documentPage, copyText = '', addSemester = '';
 
 // Build a validated state from storage without touching the live state.
 function readState() {
@@ -179,7 +179,7 @@ function loadPreset() {
   const next=page==='gpa'?P.subjectRows(p.id,p.semester):P.semesterRows(p.id,p.semester);
   if(!next)return;
   if(!replaceAllowed(page,'Load this curriculum? Your current entered grades and custom rows will be replaced.'))return;
-  state[page]=next;p.applied={id:p.id,semester:p.semester};
+  addSemester='';state[page]=next;p.applied={id:p.id,semester:p.semester};
   state.preferred={programme:p.programme,id:p.id};
   changeRows();renderPreset();
   document.querySelector('#entries [data-field="grade"]')?.focus();
@@ -203,12 +203,44 @@ function rows() {
         '<span class="points" role="cell" data-points="'+i+'">—</span><div class="remove-cell" role="cell"><button class="remove" data-action="remove" data-index="'+i+'" aria-label="Remove '+(isGpa?'subject ':'semester ')+n+'" type="button">×</button></div></div>';
     }).join('')+'</div>';
 }
-function result(title,value,suffix,status,metrics,method,valid,progress=0,partial=false) {
+function result(title,value,suffix,status,metrics,method,valid,progress=0,partial=false,extra='') {
   return '<section id="result-card" class="card result" tabindex="-1" aria-live="polite"><div class="result-heading"><h2>'+title+'</h2>'+
     (partial?'<span class="partial-label">Partial</span>':'')+'</div>'+
     '<div class="result-ring '+(page==='percentage'?'percentage-ring':'')+'" style="--progress:'+Math.max(0,Math.min(100,Number(progress)||0))+'%"><div class="result-number"><strong>'+esc(value)+'</strong>'+(suffix?'<span>'+suffix+'</span>':'')+'</div></div>'+
-    '<p class="result-status">'+status+'</p><div class="summary">'+metrics+'</div>'+button('Copy result','copy','copy-button',valid?'':'disabled')+
+    '<p class="result-status">'+status+'</p><div class="summary">'+metrics+'</div>'+button('Copy result','copy','copy-button',valid?'':'disabled')+extra+
     '<details class="reference-details calculation-details"><summary>Calculation method</summary><p>'+method+'</p></details></section>';
+}
+// The loaded curriculum supplies the semester unless the student picks another.
+const chosenSemester=()=>addSemester||state.preset.gpa.applied?.semester||'';
+function addToCgpaPanel(valid) {
+  const last=Math.max(10,...state.cgpa.map(r=>r.semester));
+  return '<div class="add-cgpa"><label class="field">Add to CGPA as'+
+    select([['','Select semester'],...Array.from({length:last},(_,i)=>[String(i+1),'Semester '+(i+1)])],chosenSemester(),'id="add-semester"')+'</label>'+
+    button('Add to CGPA','add-to-cgpa','primary',valid?'':'disabled')+'</div><p id="add-cgpa-status" class="add-cgpa-status" role="status"></p>';
+}
+function addToCgpa() {
+  const s=scoreFor('gpa'), n=Number(chosenSemester()), status=document.querySelector('#add-cgpa-status');
+  if(!complete(s))return;
+  if(!n){status.textContent='Select which semester this is.';document.querySelector('#add-semester')?.focus();return}
+  // Match the two-decimal SGPA on a transcript, and drop floating-point noise from credits.
+  const credits=String(Number(s.credits.toFixed(6))), grade=f(s.value);
+  const row=state.cgpa.find(r=>r.semester===n);
+  const differs=(old,value)=>old.trim()!==''&&Number(old)!==Number(value);
+  if(row&&(differs(row.credits,credits)||differs(row.grade,grade))&&
+    !confirm('Semester '+n+' on the CGPA page has '+(row.credits.trim()||'no')+' credits and '+(row.grade.trim()?'SGPA '+row.grade:'no SGPA')+'. Replace with '+credits+' credits and SGPA '+grade+'?'))return;
+  if(row)Object.assign(row,{credits,grade});
+  else {
+    // Keep skipped semesters visible so the CGPA shows as partial, not complete.
+    const highest=Math.max(...state.cgpa.map(r=>r.semester));
+    for(let i=highest+1;i<n;i++)state.cgpa.push(blank('cgpa',i));
+    state.cgpa.push({...blank('cgpa',n),credits,grade});
+    state.cgpa.sort((a,b)=>a.semester-b.semester);
+  }
+  // Unused rows after the last entered semester would keep the CGPA partial.
+  const last=Math.max(...state.cgpa.filter(r=>r.credits.trim()||r.grade.trim()).map(r=>r.semester));
+  state.cgpa=state.cgpa.filter(r=>r.semester<=last);
+  state.cgpaTab='calculate';store();
+  status.innerHTML='Semester '+n+' added: '+credits+' credits, SGPA '+grade+'. <a href="./cgpa/">Open CGPA</a>';
 }
 function quickResult(title,value,suffix,partial) {
   const el=document.querySelector('#quick-result');
@@ -248,7 +280,7 @@ function updateCalc() {
   document.querySelector('#result').innerHTML=result('Your '+label,txt,'/ 4.00',status,
     metric('Counted credits',cr(s.credits))+metric('Honor points',f(s.points)),
     isGpa?'Total (grade point × credits) ÷ total credits. F earns zero points.':'Total (SGPA × credits) ÷ total credits. This is an estimate from your semester results.',
-    valid,s.value===null?0:s.value*25,partial);
+    valid,s.value===null?0:s.value*25,partial,isGpa?addToCgpaPanel(valid):'');
   updatePresetStatus();quickResult(label,txt,'/ 4.00',partial);store();
 }
 
@@ -405,12 +437,14 @@ document.addEventListener('click',e=>{
     if(page==='percentage')state.percent='';
     else {
       if(!replaceAllowed(page,'Clear all entered grades and custom rows on this calculator?'))return;
+      if(page==='gpa')addSemester='';
       state[page]=defaults()[page];state.preset[page]=defaultPreset();
     }
     render();store();document.querySelector(page==='percentage'?'#percent':'#entries [data-field="grade"]')?.focus();
   } else if(action==='view-result'){
     const result=document.querySelector('#result-card');result?.scrollIntoView?.({block:'start',behavior:'auto'});result?.focus();
-  } else if(action==='copy')copyResult(b);
+  } else if(action==='add-to-cgpa'&&page==='gpa')addToCgpa();
+  else if(action==='copy')copyResult(b);
 });
 document.addEventListener('input',e=>{
   const t=e.target;
@@ -440,6 +474,7 @@ document.addEventListener('change',e=>{
     const p=state.preset[page];if(P.getSemester(p.id,t.value))p.semester=t.value;
     renderPreset('#preset-semester');store();return;
   }
+  if(t.id==='add-semester'){addSemester=t.value;document.querySelector('#add-cgpa-status').textContent='';return}
   if(t.id==='level'){
     const level=t.value==='grad'?'grad':'ug';
     const unsupported=state.gpa.some(r=>r.grade&&r.grade!=='I'&&!C.allowed(level).some(([g])=>g===r.grade));

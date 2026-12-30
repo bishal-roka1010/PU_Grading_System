@@ -174,6 +174,11 @@ textarea { display:block; resize:vertical; field-sizing:content; min-height:43px
 .summary-row strong { color:var(--text); font-size:14px; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .copy-button { width:100%; margin-top:15px; }
 .calculation-details { border-top:0; padding-top:0; margin-top:14px; }
+.add-cgpa { display:flex; flex-wrap:wrap; align-items:flex-end; gap:9px; margin-top:15px; padding-top:15px; border-top:1px solid var(--line); }
+.add-cgpa .field { flex:1 1 130px; }
+.add-cgpa .btn { flex:1 0 auto; }
+.add-cgpa-status { margin-top:9px; font-size:12px; line-height:1.5; font-weight:620; color:var(--text); }
+.add-cgpa-status:empty { display:none; }
 .result-note { color:var(--muted); font-size:12px; margin-top:15px; }
 .quick-result { display:none; }
 .target-source { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid var(--line); }
