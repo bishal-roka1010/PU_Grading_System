@@ -21,10 +21,12 @@ const defaults = () => ({
 });
 let state = defaults(), page = hashPage() || documentPage, copyText = '';
 
-function loadState() {
+// Build a validated state from storage without touching the live state.
+function readState() {
+  const state=defaults();
   try {
     const saved = localStorage.getItem(KEY) || localStorage.getItem('pu-academic-planner-v2') || localStorage.getItem('pu-grade-v1');
-    if (!saved) return;
+    if (!saved) return state;
     const x = JSON.parse(saved);
     const str = v => typeof v === 'string' || typeof v === 'number' ? String(v).slice(0, 200) : '';
     state.level = x.level === 'grad' ? 'grad' : 'ug';
@@ -68,9 +70,37 @@ function loadState() {
     state.target.linked=x.target?.linked===true;
     state.cgpaTab=x.cgpaTab==='target'||(!x.cgpaTab&&x.targetOpen)?'target':'calculate';
   } catch {}
+  return state;
 }
-function store() { try {localStorage.setItem(KEY,JSON.stringify(state))} catch {} }
-loadState();
+// Every calculator shares one storage entry, and several can be open at once.
+// Track each part separately so a page saves only what it changed itself.
+const topParts=['level','gpa','cgpa','percent','theme','collapsed','preferred','target','cgpaTab'];
+const split=s=>({...Object.fromEntries(topParts.map(k=>[k,JSON.stringify(s[k])])),
+  presetGpa:JSON.stringify(s.preset.gpa),presetCgpa:JSON.stringify(s.preset.cgpa)});
+state=readState();
+let synced=split(state);
+function store() {
+  try {
+    // With nothing saved yet (or storage cleared), keep the whole live state.
+    const mine=split(state), latest=localStorage.getItem(KEY)?readState():state;
+    for(const k of topParts) if(mine[k]!==synced[k]) latest[k]=state[k];
+    if(mine.presetGpa!==synced.presetGpa) latest.preset.gpa=state.preset.gpa;
+    if(mine.presetCgpa!==synced.presetCgpa) latest.preset.cgpa=state.preset.cgpa;
+    localStorage.setItem(KEY,JSON.stringify(latest));
+    synced=mine;
+  } catch {}
+}
+// Adopt changes saved by another tab, redrawing only if this view shows them.
+function syncState() {
+  try {if(!localStorage.getItem(KEY))return} catch {return}
+  const before=split(state), next=readState();
+  // The open CGPA tab and sidebar width belong to each window.
+  next.cgpaTab=state.cgpaTab;next.collapsed=state.collapsed;
+  state=next;synced=split(state);
+  const shown=page==='percentage'?['percent']:page==='gpa'?['gpa','level','presetGpa']:
+    state.cgpaTab==='target'?['cgpa','target','presetCgpa']:['cgpa','presetCgpa'];
+  if(shown.some(k=>before[k]!==synced[k]))render();else applyTheme();
+}
 
 const button=(label,action,cls='',attrs='')=>'<button type="button" class="btn '+cls+'" data-action="'+action+'" '+attrs+'>'+label+'</button>';
 const select=(opts,value,attrs='')=>'<select '+attrs+'>'+opts.map(([v,l])=>'<option value="'+esc(v)+'" '+(String(v)===String(value)?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select>';
@@ -421,6 +451,9 @@ document.addEventListener('change',e=>{
 });
 window.addEventListener('hashchange',route);
 window.addEventListener('resize',updateMenuA11y);
+window.addEventListener('storage',e=>{if(e.key===KEY)syncState()});
+// Back/forward can restore a page from memory that missed storage events.
+window.addEventListener('pageshow',e=>{if(e.persisted)syncState()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.querySelector('#app-shell').classList.contains?.('menu-open')){closeMenu();document.querySelector('[data-action="menu"]')?.focus()}});
 if(typeof navigator!=='undefined'&&navigator.serviceWorker&&window.isSecureContext){
   navigator.serviceWorker.getRegistrations().then(regs=>Promise.all(regs.filter(r=>r.active?.scriptURL===new URL('/sw.js',location.origin).href).map(r=>r.unregister()))).catch(()=>{});
